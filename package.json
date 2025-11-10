@@ -6,7 +6,7 @@
     "build": "next build",
     "dev": "next dev",
     "lint": "eslint .",
-    "start": "next start",
+    "start": "next start -p 3068",
     "prisma:generate": "prisma generate",
     "prisma:seed": "node prisma/seed.js"
   },
