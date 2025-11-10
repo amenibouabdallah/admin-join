@@ -1,50 +1,65 @@
+import { MongoClient } from "mongodb"
+
+// Use a global caching strategy to avoid creating a new client on every request
+declare global {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  var _mongoClient: any
+}
+
+const DEFAULT_MONGO_URI =
+  process.env.MONGO_URI ||
+  "mongodb+srv://jetconnect:vp4hMKSVUlK7Hgzm@jetconnect.ppuejn8.mongodb.net/jetdb?retryWrites=true&w=majority&appName=jetconnect"
+
+const DEFAULT_DB_NAME = process.env.MONGO_DB_NAME || "jetdb"
+
+async function getMongoClient() {
+  if (global._mongoClient && global._mongoClient.isConnected) {
+    return global._mongoClient.client as MongoClient
+  }
+
+  const client = new MongoClient(DEFAULT_MONGO_URI)
+  await client.connect()
+
+  // store on global to reuse between invocations
+  // minimize risk by storing a small wrapper
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  ;(global as any)._mongoClient = { client, isConnected: true }
+  return client
+}
+
 export async function GET() {
   try {
-    // Connect to MongoDB via the provided URI
-    const mongoUri =
-      process.env.MONGO_URI ||
-      "mongodb+srv://jetconnect:vp4hMKSVUlK7Hgzm@jetconnect.ppuejn8.mongodb.net/jetdb?retryWrites=true&w=majority&appName=jetconnect"
+    const client = await getMongoClient()
+    const db = client.db(DEFAULT_DB_NAME)
+    const collection = db.collection("JoinFormSubmission")
 
-    // Note: For production, use a proper MongoDB client library
-    // This is a simplified example - in production use mongoose or mongodb package
-    const submissions = [
-      {
-        id: "1",
-        firstName: "John",
-        lastName: "Doe",
-        email: "john@example.com",
-        phoneNumber: "+1234567890",
-        facultyName: "Engineering",
-        jeName: "JE001",
-        gender: "Male",
-        major: "Computer Science",
-        grade: "A",
-        location: "New York",
-        cvUrl: "https://example.com/cv.pdf",
-        createdAt: new Date().toISOString(),
-        processed: false,
-      },
-      {
-        id: "2",
-        firstName: "Jane",
-        lastName: "Smith",
-        email: "jane@example.com",
-        phoneNumber: "+1234567891",
-        facultyName: "Engineering",
-        jeName: "JE002",
-        gender: "Female",
-        major: "Electrical Engineering",
-        grade: "A",
-        location: "Los Angeles",
-        cvUrl: "https://example.com/cv2.pdf",
-        createdAt: new Date().toISOString(),
-        processed: true,
-      },
-    ]
+    const docs = await collection.find().sort({ createdAt: -1 }).toArray()
 
-    return Response.json(submissions)
+    // Normalize documents for JSON serialization
+    const results = docs.map((d: any) => {
+      return {
+        id: d._id?.toString?.() ?? d.id ?? null,
+        firstName: d.firstName ?? null,
+        lastName: d.lastName ?? null,
+        email: d.email ?? null,
+        phoneNumber: d.phoneNumber ?? null,
+        facultyName: d.facultyName ?? null,
+        jeName: d.jeName ?? null,
+        gender: d.gender ?? null,
+        major: d.major ?? null,
+        grade: d.grade ?? null,
+        location: d.location ?? null,
+        cvUrl: d.cvUrl ?? null,
+        createdAt: d.createdAt ? new Date(d.createdAt).toISOString() : null,
+        processed: !!d.processed,
+        // preserve any other fields if needed
+        ...(d._doc ?? {}),
+      }
+    })
+
+    return Response.json(results)
   } catch (error) {
-    console.error("Error fetching submissions:", error)
+    console.error("Error fetching submissions from MongoDB:", error)
     return Response.json({ error: "Failed to fetch submissions" }, { status: 500 })
   }
 }

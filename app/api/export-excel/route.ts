@@ -3,35 +3,40 @@ export async function GET() {
     // Dynamic import for xlsx to avoid issues
     const XLSX = await import("xlsx")
 
-    // Sample data - in production, fetch from MongoDB
-    const submissions = [
-      {
-        firstName: "John",
-        lastName: "Doe",
-        email: "john@example.com",
-        phoneNumber: "+1234567890",
-        facultyName: "Engineering",
-        jeName: "JE001",
-        gender: "Male",
-        major: "Computer Science",
-        grade: "A",
-        location: "New York",
-        createdAt: new Date().toISOString(),
-      },
-      {
-        firstName: "Jane",
-        lastName: "Smith",
-        email: "jane@example.com",
-        phoneNumber: "+1234567891",
-        facultyName: "Engineering",
-        jeName: "JE002",
-        gender: "Female",
-        major: "Electrical Engineering",
-        grade: "A",
-        location: "Los Angeles",
-        createdAt: new Date().toISOString(),
-      },
-    ]
+    // Fetch actual data from MongoDB
+    const { MongoClient } = await import("mongodb")
+    
+    const DEFAULT_MONGO_URI =
+      process.env.MONGO_URI ||
+      "mongodb+srv://jetconnect:vp4hMKSVUlK7Hgzm@jetconnect.ppuejn8.mongodb.net/jetdb?retryWrites=true&w=majority&appName=jetconnect"
+
+    const DEFAULT_DB_NAME = process.env.MONGO_DB_NAME || "jetdb"
+
+    const client = new MongoClient(DEFAULT_MONGO_URI)
+    await client.connect()
+    
+    const db = client.db(DEFAULT_DB_NAME)
+    const collection = db.collection("JoinFormSubmission")
+
+    const docs = await collection.find().sort({ createdAt: -1 }).toArray()
+
+    // Normalize documents for Excel export
+    const submissions = docs.map((d: any) => ({
+      firstName: d.firstName ?? '',
+      lastName: d.lastName ?? '',
+      email: d.email ?? '',
+      phoneNumber: d.phoneNumber ?? '',
+      facultyName: d.facultyName ?? '',
+      jeName: d.jeName ?? 'Others',
+      gender: d.gender ?? '',
+      major: d.major ?? '',
+      grade: d.grade ?? '',
+      location: d.location ?? '',
+      createdAt: d.createdAt ? new Date(d.createdAt).toISOString() : '',
+      processed: !!d.processed ? 'Yes' : 'No',
+    }))
+
+    await client.close()
 
     // Create workbook
     const ws = XLSX.utils.json_to_sheet(submissions)

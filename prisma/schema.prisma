@@ -1,0 +1,108 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("MONGO_URI")
+}
+
+enum Gender {
+  Male
+  Female
+}
+
+enum YearsOfExperience {
+  Y0_1
+  Y1_3
+  Y3_5
+  Y5_PLUS
+}
+
+enum ProfileType {
+  Telecom
+  Development
+  Systems_Cloud
+  ERP_CRM
+  Business_Intelligence
+}
+
+enum LanguageFluency {
+  Beginner
+  Intermediate
+  Advanced
+}
+
+enum Currency {
+  USD
+  EUR
+  TND
+}
+
+enum Availability {
+  Full_time
+  Part_time
+  Limited
+}
+
+model Admin {
+  id                            String   @id @map("_id") @default(auto()) @db.ObjectId
+  email                         String   @unique
+  password                      String
+  role                          String   @default("admin")
+  isVerified                    Boolean  @default(false)
+  loginVerificationToken        String?
+  loginVerificationTokenExpires DateTime?
+  createdAt                     DateTime @default(now())
+  updatedAt                     DateTime @updatedAt
+}
+
+model Freelancer {
+  id                 String    @id @map("_id") @default(auto()) @db.ObjectId
+  firstName          String
+  lastName           String
+  gender             Gender
+  birthday           DateTime
+  phoneNumber        String?
+  currentPosition    String
+  yearsOfExperience  YearsOfExperience
+  email              String    @unique
+  password           String
+  profileType        ProfileType
+  TJM                Float?
+  currency           Currency?
+  languages          Json?
+  availabilityDate   DateTime
+  hardSkills         String[]
+  certifications     String[]
+  isVerified         Boolean   @default(false)
+  isAccountComplete  Boolean   @default(false)
+  profileImage       String?
+  professionalTitle  String?
+  professionalSummary String?
+  location           String?
+  isJuniorEnterprise Boolean   @default(false)
+  juniorEnterpriseName String?
+  workExperience     Json?
+  education          Json?
+  projects           Json?
+  githubProfile      String?
+  personalWebsite    String?
+  availability       Availability?
+  pointsBalance      Int       @default(100)
+  pointsSpent        Int       @default(0)
+  pointsEarned       Int       @default(0)
+  jobsAppliedTo      String[]
+  role               String    @default("freelancer")
+  verificationToken  String?
+  resetPasswordCode  String?
+  resetPasswordExpires DateTime?
+  savedByEnterprises String[]
+  reviews            Json?
+  stripeCustomerId   String?
+  text_representation String   @default("")
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@map("freelancers")
+}

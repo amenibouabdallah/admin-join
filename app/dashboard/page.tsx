@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import DashboardTable from "@/components/dashboard-table"
-import { Download, LogOut } from "lucide-react"
+import { Download, LogOut, BarChart3 } from "lucide-react"
 
 export default function DashboardPage() {
   const router = useRouter()
-  const [submissions, setSubmissions] = useState([])
+  const [submissions, setSubmissions] = useState<any[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [isExporting, setIsExporting] = useState(false)
 
@@ -89,6 +89,16 @@ export default function DashboardPage() {
 
         {/* Action Buttons */}
         <div className="mb-6 flex gap-4">
+          <Button
+            onClick={() => router.push('/stats')}
+            variant="outline"
+            className="flex items-center gap-2 border-red-800 text-red-800 hover:bg-red-50"
+          >
+            <BarChart3 size={20} />
+            <span style={{ fontFamily: "var(--font-montserrat)" }}>
+              View Statistics
+            </span>
+          </Button>
           <Button
             onClick={handleExportExcel}
             disabled={isExporting}

@@ -1,9 +1,9 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { UserPlus, CheckCircle } from "lucide-react"
+import { UserPlus, CheckCircle, UserCheck } from "lucide-react"
 
 interface Submission {
   id: string
@@ -30,6 +30,39 @@ export default function DashboardTable({
   onRefresh: () => void
 }) {
   const [creatingAccount, setCreatingAccount] = useState<string | null>(null)
+  const [existingEmails, setExistingEmails] = useState<Set<string>>(new Set())
+  const [checkingEmails, setCheckingEmails] = useState(true)
+
+  // Check which emails already exist in freelancers database
+  useEffect(() => {
+    const checkExistingEmails = async () => {
+      setCheckingEmails(true)
+      try {
+        const emails = submissions.map(s => s.email).filter(Boolean)
+        if (emails.length === 0) {
+          setCheckingEmails(false)
+          return
+        }
+
+        const response = await fetch("/api/check-emails", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ emails }),
+        })
+
+        if (response.ok) {
+          const { existingEmails: existing } = await response.json()
+          setExistingEmails(new Set(existing))
+        }
+      } catch (error) {
+        console.error("Error checking existing emails:", error)
+      } finally {
+        setCheckingEmails(false)
+      }
+    }
+
+    checkExistingEmails()
+  }, [submissions])
 
   const handleCreateAccount = async (submission: Submission) => {
     setCreatingAccount(submission.id)
@@ -42,9 +75,12 @@ export default function DashboardTable({
 
       if (response.ok) {
         alert("Account created successfully!")
+        // Add the email to existing emails set
+        setExistingEmails(prev => new Set([...prev, submission.email]))
         onRefresh()
       } else {
-        alert("Failed to create account")
+        const errorData = await response.json()
+        alert(errorData.message || "Failed to create account")
       }
     } catch (error) {
       console.error("Error creating account:", error)
@@ -135,16 +171,25 @@ export default function DashboardTable({
                         <CheckCircle size={18} />
                         Processed
                       </span>
+                    ) : existingEmails.has(submission.email) ? (
+                      <span
+                        className="flex items-center gap-1 text-blue-600"
+                        style={{ fontFamily: "var(--font-montserrat)" }}
+                      >
+                        <UserCheck size={18} />
+                        Already Exists
+                      </span>
                     ) : (
                       <Button
                         onClick={() => handleCreateAccount(submission)}
-                        disabled={creatingAccount === submission.id}
+                        disabled={creatingAccount === submission.id || checkingEmails}
                         className="flex items-center gap-2 text-white text-sm"
                         style={{ backgroundColor: "#991b1b" }}
                       >
                         <UserPlus size={18} />
                         <span style={{ fontFamily: "var(--font-montserrat)" }}>
-                          {creatingAccount === submission.id ? "Creating..." : "Create Account"}
+                          {creatingAccount === submission.id ? "Creating..." : 
+                           checkingEmails ? "Checking..." : "Create Account"}
                         </span>
                       </Button>
                     )}

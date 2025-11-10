@@ -19,12 +19,28 @@ export default function LoginForm() {
     setError("")
     setIsLoading(true)
 
-    // Simple demo authentication (replace with real auth)
-    if (email === "admin@jetconnect.com" && password === "admin123") {
-      localStorage.setItem("admin_token", "demo_token_" + Date.now())
-      router.push("/dashboard")
-    } else {
-      setError("Invalid email or password")
+    try {
+      const response = await fetch('/api/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email, password }),
+      })
+
+      const data = await response.json()
+
+      if (response.ok) {
+        localStorage.setItem("admin_token", data.token)
+        localStorage.setItem("admin_user", JSON.stringify(data.admin))
+        router.push("/dashboard")
+      } else {
+        setError(data.error || 'Login failed')
+      }
+    } catch (error) {
+      console.error('Login error:', error)
+      setError('Connection error. Please try again.')
+    } finally {
       setIsLoading(false)
     }
   }
@@ -53,7 +69,7 @@ export default function LoginForm() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-800"
-                placeholder="admin@jetconnect.com"
+                placeholder="admin@formjetxpo.com"
               />
             </div>
 
@@ -89,9 +105,7 @@ export default function LoginForm() {
             </Button>
           </form>
 
-          <p className="text-center text-sm text-gray-600 mt-6" style={{ fontFamily: "var(--font-montserrat)" }}>
-            Demo Credentials: admin@jetconnect.com / admin123
-          </p>
+         
         </div>
       </Card>
     </div>
